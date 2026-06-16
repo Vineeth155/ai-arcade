@@ -53,41 +53,6 @@ const CATEGORIES = [
   },
 ];
 
-const getRarity = () => {
-  const rand = Math.random();
-  if (rand < 0.7)
-    return {
-      level: "Common",
-      bg: "bg-gray-100",
-      border: "border-black",
-      text: "text-gray-600",
-      tag: "Common Fortune",
-    };
-  if (rand < 0.9)
-    return {
-      level: "Rare",
-      bg: "bg-blue-100",
-      border: "border-blue-500",
-      text: "text-blue-700",
-      tag: "Rare Fortune ✦",
-    };
-  if (rand < 0.98)
-    return {
-      level: "Epic",
-      bg: "bg-purple-200",
-      border: "border-purple-600",
-      text: "text-purple-800",
-      tag: "Epic Fortune ★",
-    };
-  return {
-    level: "Legendary",
-    bg: "bg-yellow-300",
-    border: "border-orange-500",
-    text: "text-orange-900",
-    tag: "✨ LEGENDARY FORTUNE ✨",
-    isLegendary: true,
-  };
-};
 type Rarity = {
   level: string;
   bg: string;
@@ -111,19 +76,69 @@ const FortuneCookiePage = () => {
     tag: "",
   });
 
+  const getRarityStyle = (level: string): Rarity => {
+    switch (level.toLowerCase()) {
+      case "rare":
+        return {
+          level: "Rare",
+          bg: "bg-blue-100",
+          border: "border-blue-500",
+          text: "text-blue-700",
+          tag: "Rare Fortune ✦",
+        };
+      case "epic":
+        return {
+          level: "Epic",
+          bg: "bg-purple-200",
+          border: "border-purple-600",
+          text: "text-purple-800",
+          tag: "Epic Fortune ★",
+        };
+      case "legendary":
+        return {
+          level: "Legendary",
+          bg: "bg-yellow-300",
+          border: "border-orange-500",
+          text: "text-orange-900",
+          tag: "✨ LEGENDARY FORTUNE ✨",
+          isLegendary: true,
+        };
+      case "common":
+      default:
+        return {
+          level: "Common",
+          bg: "bg-gray-100",
+          border: "border-black",
+          text: "text-gray-600",
+          tag: "Common Fortune",
+        };
+    }
+  };
+
   const crackCookie = async () => {
     setLoading(true);
     setError("");
     setFortune("");
 
-    // Determine rarity upfront for extra anticipation
-    const rolledRarity = getRarity();
-
     try {
       const fullPrompt = `You are a sarcastic, absurd, and delightfully quirky digital fortune teller. 
-        Give me a 1-2 sentence fortune cookie prediction that is ${selectedCategory.prompt}. 
-        Make it weird, funny, and unexpected. 
-        Do not wrap it in quotes.`;
+        Give me a fortune cookie prediction that is ${selectedCategory.prompt}. 
+        Make it weird, funny, and unexpected.
+        
+        You must also determine the rarity of this fortune. The rarity tiers are:
+        - Common (70% chance): Normal, slightly funny advice.
+        - Rare (20% chance): More specific, slightly weirder.
+        - Epic (8% chance): Very strange, highly specific, slightly threatening.
+        - Legendary (2% chance): Utterly unhinged, chaotic, and terrifying.
+
+        Choose a rarity, and let the rarity dictate the tone of the fortune.
+        
+        You MUST respond with a valid JSON object in this EXACT format:
+        {
+          "fortune": "The 1-2 sentence fortune cookie prediction here",
+          "rarity": "Common" | "Rare" | "Epic" | "Legendary"
+        }
+        Do NOT include markdown formatting like \`\`\`json. Return ONLY the raw JSON object.`;
 
       const result = await sendPlaygroundMessage(
         "fortune-cookie",
@@ -131,10 +146,17 @@ const FortuneCookiePage = () => {
         fullPrompt
       );
 
-      setFortune(result.trim());
-      setRarity(rolledRarity);
+      // Clean the response in case the model adds markdown code blocks
+      const cleanedResponse = result.replace(/```json\n?|```/g, "").trim();
+      const parsedData = JSON.parse(cleanedResponse);
+
+      setFortune(parsedData.fortune);
+      setRarity(getRarityStyle(parsedData.rarity));
     } catch (err) {
-      setError("Something broke in the multiverse.");
+      console.error(err);
+      setError(
+        "Something broke in the multiverse. The AI probably got confused."
+      );
     } finally {
       setLoading(false);
     }
@@ -253,7 +275,7 @@ const FortuneCookiePage = () => {
         )}
 
         {/* Fortune Output */}
-        {fortune && rarity && !loading && (
+        {fortune && rarity.level && !loading && (
           <div className="mt-16 w-full max-w-2xl animate-in fade-in zoom-in duration-300 bounce">
             <div
               className={`
@@ -283,7 +305,7 @@ const FortuneCookiePage = () => {
                 size={32}
               />
 
-              <p className="text-2xl md:text-3xl font-bold leading-relaxed text-black font-serif italic">
+              <p className="text-2xl md:text-3xl font-bold leading-relaxed text-black font-serif italic whitespace-pre-wrap">
                 {fortune}
               </p>
 

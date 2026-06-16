@@ -11,9 +11,21 @@ import {
   MessageSquare,
   Activity,
   Pencil,
-  type LucideProps,
 } from "lucide-react";
 import { usePlayground } from "host_app/usePlayground";
+
+type Situation = {
+  id: string;
+  label: string;
+  icon?: React.ComponentType<{ size?: number; className?: string }>;
+};
+
+type Stats = {
+  confidence: number;
+  survival: number;
+  hr: string;
+  receiptId: string;
+} | null;
 
 const SITUATIONS = [
   { id: "standup", label: "Missed Standup", icon: Briefcase },
@@ -40,38 +52,12 @@ const VIBES = [
   { id: "unhinged", label: "Completely Unhinged" },
 ];
 
-const HR_VERDICTS = [
-  "They'll call the cops 🚓",
-  "Straight to Jail ⚖️",
-  "Promoted immediately 📈",
-  "Requires a doctor's note 🩺",
-  "Fired out of a cannon 💥",
-  "HR is crying 😭",
-  "They bought it! 🤝",
-  "Mandatory PTO assigned 🏖️",
-];
-
-type sit = {
-  id: string;
-  label: string;
-  icon?: React.ForwardRefExoticComponent<
-    Omit<LucideProps, "ref"> & React.RefAttributes<SVGSVGElement>
-  >;
-};
-
-type stats = {
-  confidence: number;
-  survival: number;
-  hr: string;
-  receiptId: string;
-} | null;
-
 const ExcuseGeneratorPage = () => {
   const { sendPlaygroundMessage } = usePlayground();
 
   const [loading, setLoading] = useState(false);
   const [excuse, setExcuse] = useState("");
-  const [stats, setStats] = useState<stats>(null);
+  const [stats, setStats] = useState<Stats>(null);
   const [error, setError] = useState("");
 
   const [selections, setSelections] = useState({
@@ -86,7 +72,7 @@ const ExcuseGeneratorPage = () => {
     vibe: "",
   });
 
-  const updateSelection = (category: string, value: sit) => {
+  const updateSelection = (category: string, value: Situation) => {
     setSelections((prev) => ({ ...prev, [category]: value }));
   };
 
@@ -103,15 +89,6 @@ const ExcuseGeneratorPage = () => {
     });
   };
 
-  const generateStats = () => {
-    return {
-      confidence: Math.floor(Math.random() * 100),
-      survival: Math.floor(Math.random() * 100),
-      hr: HR_VERDICTS[Math.floor(Math.random() * HR_VERDICTS.length)],
-      receiptId: Math.random().toString(36).substr(2, 9).toUpperCase(),
-    };
-  };
-
   const handleGenerate = async () => {
     setLoading(true);
     setError("");
@@ -123,15 +100,39 @@ const ExcuseGeneratorPage = () => {
         Situation: ${selections.situation.label}. 
         Person I am making the excuse to: ${selections.target.label}. 
         Seriousness/Vibe: ${selections.vibe.label}. 
+        
         Generate a 1-2 sentence excuse that fits this vibe. Make it funny, creative, and written in the first person ("I couldn't make it because...").
-        Do not use quotes around the output.`;
+        
+        You MUST respond with a valid JSON object in this EXACT format:
+        {
+          "excuse": "your hilarious excuse text here",
+          "confidence": <a number between 0 and 100 representing how confidently it can be delivered>,
+          "survival": <a number between 0 and 100 representing the odds of survival/keeping the job/relationship>,
+          "hr": "A short verdict (max 4 words) with an emoji, e.g., 'Straight to Jail ⚖️' or 'Promoted 📈'"
+        }
+        Do NOT include markdown formatting like \`\`\`json. Return ONLY the raw JSON object.`;
 
-      const result = await sendPlaygroundMessage("excuse-generator", prompt);
+      const rawResponse = await sendPlaygroundMessage(
+        "excuse-generator",
+        prompt
+      );
 
-      setExcuse(result.trim());
-      setStats(generateStats());
+      // Strip out markdown block ticks just in case the AI adds them
+      const cleanedResponse = rawResponse.replace(/```json\n?|```/g, "").trim();
+      const parsedData = JSON.parse(cleanedResponse);
+
+      setExcuse(parsedData.excuse);
+      setStats({
+        confidence: parsedData.confidence,
+        survival: parsedData.survival,
+        hr: parsedData.hr,
+        receiptId: Math.random().toString(36).substr(2, 9).toUpperCase(), // Keep the receipt ID random for UI
+      });
     } catch (err) {
-      setError("The excuse machine jammed. Tell them the AI broke.");
+      console.error(err);
+      setError(
+        "The excuse machine jammed. (AI failed to format response. Try again!)"
+      );
     } finally {
       setLoading(false);
     }
@@ -157,11 +158,6 @@ const ExcuseGeneratorPage = () => {
             .neo-shadow-sm { box-shadow: 3px 3px 0px 0px rgba(0,0,0,1); }
             .neo-shadow-hover:hover { box-shadow: 10px 10px 0px 0px rgba(0,0,0,1); transform: translate(-4px, -4px); }
             .neo-shadow-active:active { box-shadow: 0px 0px 0px 0px rgba(0,0,0,1); transform: translate(6px, 6px); }
-            
-            /* Custom Scrollbar for hidden elements if needed */
-            ::-webkit-scrollbar { width: 8px; height: 8px; }
-            ::-webkit-scrollbar-track { background: #fff; border-left: 2px solid #000; }
-            ::-webkit-scrollbar-thumb { background: #000; }
           `}
       </style>
 
@@ -205,10 +201,8 @@ const ExcuseGeneratorPage = () => {
           </span>
         </h1>
 
-        {}
         {/* Configuration Panel */}
         <div className="w-full bg-white border-4 border-black p-6 md:p-8 neo-shadow relative mb-8">
-          {/* Decorative pins */}
           <div className="absolute top-2 left-2 w-3 h-3 rounded-full bg-gray-300 border-2 border-black"></div>
           <div className="absolute top-2 right-2 w-3 h-3 rounded-full bg-gray-300 border-2 border-black"></div>
 
@@ -414,7 +408,6 @@ const ExcuseGeneratorPage = () => {
           </div>
         </div>
 
-        {}
         {/* Panic Button */}
         <button
           onClick={handleGenerate}
@@ -443,7 +436,6 @@ const ExcuseGeneratorPage = () => {
           </div>
         )}
 
-        {}
         {/* The Receipt Output */}
         {excuse && stats && !loading && (
           <div className="mt-16 w-full max-w-2xl animate-in slide-in-from-bottom-8 duration-500">
@@ -484,7 +476,7 @@ const ExcuseGeneratorPage = () => {
                       </span>
                       <div className="w-full h-4 border-2 border-black bg-gray-200 mb-1">
                         <div
-                          className="h-full bg-purple-500 border-r-2 border-black"
+                          className="h-full bg-purple-500 border-r-2 border-black transition-all duration-1000"
                           style={{ width: `${stats.confidence}%` }}
                         ></div>
                       </div>
@@ -502,7 +494,7 @@ const ExcuseGeneratorPage = () => {
                       </span>
                       <div className="w-full h-4 border-2 border-black bg-gray-200 mb-1">
                         <div
-                          className="h-full bg-orange-500 border-r-2 border-black"
+                          className="h-full bg-orange-500 border-r-2 border-black transition-all duration-1000"
                           style={{ width: `${stats.survival}%` }}
                         ></div>
                       </div>

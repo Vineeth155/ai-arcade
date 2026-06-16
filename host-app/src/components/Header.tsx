@@ -12,6 +12,8 @@ import {
   LogOut,
   Coins,
   Cpu,
+  Ghost,
+  FolderCode,
 } from "lucide-react";
 import { usePlayground } from "../hooks/usePlayground";
 // import type { AIModel } from "../types/ai";
@@ -63,6 +65,21 @@ const playgroundItems = [
     href: "/fortune-cookie",
     color: "bg-blue-400",
   },
+  {
+    name: "Horror Story Generator",
+    description: "Generate spine-chilling horror stories",
+    icon: Ghost,
+    href: "/horror-story-generator",
+    color: "bg-violet-400",
+  },
+  {
+    name: "God Mode Custom",
+    description:
+      "Create your own AI agent with custom prompts and personalities",
+    icon: FolderCode,
+    href: "/custom-agents",
+    color: "bg-cyan-400",
+  },
 ];
 
 const Header = () => {
@@ -83,17 +100,6 @@ const Header = () => {
 
   const [profileOpen, setProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
-
-  // Filter models
-  const FEATURED_MODELS = ["Gemma", "Qwen", "Nemotron", "DeepSeek"];
-  const featuredModels = models.filter((m) =>
-    FEATURED_MODELS.some((keyword) =>
-      m.name.toLowerCase().includes(keyword.toLowerCase())
-    )
-  );
-  const freeModels = featuredModels.filter((m) =>
-    m.modelId.toLowerCase().includes("free")
-  );
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent): void => {
@@ -137,7 +143,7 @@ const Header = () => {
               <Cpu size={28} className="text-black" />
             </div>
             <h1 className="text-xl font-black uppercase tracking-tighter ml-2 group-hover:text-pink-500 transition-colors">
-              AI Arcade
+              AI Attic
             </h1>
           </Link>
 
@@ -189,7 +195,7 @@ const Header = () => {
             {open && (
               <div
                 className="
-                  absolute top-full w-[320px] overflow-hidden 
+                  absolute top-full w-[60vw] max-w-150 overflow-hidden 
                   border-4 border-black bg-white p-2 
                   shadow-[12px_12px_0px_0px_rgba(0,0,0,1)]
                   animate-in fade-in slide-in-from-top-4 duration-200
@@ -198,38 +204,40 @@ const Header = () => {
                 <div className="bg-black text-white text-xs font-black uppercase tracking-widest py-1 px-2 mb-2 text-center rotate-1">
                   Active Modules
                 </div>
-                {playgroundItems.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.name}
-                      onClick={() => {
-                        setSelected(item.name);
-                        setOpen(false);
-                      }}
-                      to={item.href || "#"}
-                      className="
+                <div className="grid grid-cols-2 gap-2">
+                  {playgroundItems.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <Link
+                        key={item.name}
+                        onClick={() => {
+                          setSelected(item.name);
+                          setOpen(false);
+                        }}
+                        to={item.href || "#"}
+                        className="
                         group flex w-full items-center gap-4 border-2 border-transparent
                         p-3 text-left transition-all duration-150
                         hover:border-black hover:bg-gray-100 hover:rotate-1
                       "
-                    >
-                      <div
-                        className={`flex h-12 w-12 shrink-0 items-center justify-center border-2 border-black ${item.color} group-hover:scale-110 transition-transform shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]`}
                       >
-                        <Icon size={24} className="text-black" />
-                      </div>
-                      <div>
-                        <p className="font-black uppercase text-black text-sm leading-none mb-1">
-                          {item.name}
-                        </p>
-                        <p className="text-xs font-bold text-gray-500 leading-tight">
-                          {item.description}
-                        </p>
-                      </div>
-                    </Link>
-                  );
-                })}
+                        <div
+                          className={`flex h-12 w-12 shrink-0 items-center justify-center border-2 border-black ${item.color} group-hover:scale-110 transition-transform shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]`}
+                        >
+                          <Icon size={24} className="text-black" />
+                        </div>
+                        <div>
+                          <p className="font-black uppercase text-black text-sm leading-none mb-1">
+                            {item.name}
+                          </p>
+                          <p className="text-xs font-bold text-gray-500 leading-tight">
+                            {item.description}
+                          </p>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
@@ -356,8 +364,8 @@ const Header = () => {
                       active:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:translate-y-[2px] active:translate-x-[2px]
                     "
                     >
-                      {freeModels.length > 0 ? (
-                        freeModels.map((item) => (
+                      {models.length > 0 ? (
+                        models.map((item) => (
                           <option key={item.modelId} value={item.modelId}>
                             {item.name}
                           </option>

@@ -78,11 +78,21 @@ export const PlaygroundProvider = ({ children }: Props) => {
             ? model.aliases.map(String)
             : [],
         }));
+        const FEATURED_MODELS = ["google", "Qwen", "Nemotron", "DeepSeek"];
+        const featuredModels = availableModels.filter((m) =>
+          FEATURED_MODELS.some((keyword) =>
+            m.name.toLowerCase().includes(keyword.toLowerCase())
+          )
+        );
+        const freeModels = featuredModels.filter((m) =>
+          m.modelId.toLowerCase().includes("free")
+        );
+        // console.log("Available models:", freeModels);
 
-        setModels(availableModels);
+        setModels(freeModels);
 
         if (!model && availableModels.length > 0) {
-          setModel(availableModels[0].modelId);
+          setModel(freeModels[1].modelId);
         }
       } catch (error) {
         console.error("Failed to load models", error);

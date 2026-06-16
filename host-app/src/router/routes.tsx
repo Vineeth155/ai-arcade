@@ -11,6 +11,20 @@ const ExcuseGeneratorPage = React.lazy(
 );
 const ExplainLikePage = React.lazy(() => import("remote_app/ExplainLike"));
 
+const DreamInterpreterPage = React.lazy(
+  () => import("remote_app/DreamInterpreter")
+);
+
+const NPCGeneratorPage = React.lazy(() => import("remote_app/NPCGenerator"));
+
+const BattleArenaPage = React.lazy(() => import("remote_app/BattleArena"));
+
+const CustomAgentPage = React.lazy(() => import("remote_app/CustomAgent"));
+
+const HorrorStoryGeneratorPage = React.lazy(
+  () => import("remote_app/HorrorStoryGenerator")
+);
+
 const ComingSoonPage = React.lazy(() => import("remote_app/ComingSoon"));
 
 const LoadingSpinner = () => (
@@ -49,6 +63,26 @@ const router = createBrowserRouter([
       {
         path: "/explain-like",
         element: withSuspense(ExplainLikePage),
+      },
+      {
+        path: "/dream-interpreter",
+        element: withSuspense(DreamInterpreterPage),
+      },
+      {
+        path: "/npc-generator",
+        element: withSuspense(NPCGeneratorPage),
+      },
+      {
+        path: "/battle-arena",
+        element: withSuspense(BattleArenaPage),
+      },
+      {
+        path: "/horror-story-generator",
+        element: withSuspense(HorrorStoryGeneratorPage),
+      },
+      {
+        path: "/custom-agents",
+        element: withSuspense(CustomAgentPage),
       },
       {
         path: "*",

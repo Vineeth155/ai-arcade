@@ -12,8 +12,6 @@ if (typeof window !== "undefined") {
   window.hostReact = React;
 }
 
-console.log(React.version);
-
 function App() {
   return (
     <>

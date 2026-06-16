@@ -19,6 +19,11 @@ export default defineConfig(({ mode }) => {
           "./ExcuseGenerator": "./src/screens/ExcuseGenerator",
           "./ExplainLike": "./src/screens/ExplainLike",
           "./ComingSoon": "./src/screens/ComingSoon",
+          "./DreamInterpreter": "./src/screens/DreamInterpreter",
+          "./NPCGenerator": "./src/screens/NPCGenerator",
+          "./BattleArena": "./src/screens/BattleArena",
+          "./HorrorStoryGenerator": "./src/screens/HorrorGenerator",
+          "./CustomAgent": "./src/screens/CustomAgents",
         },
         remotes: {
           host_app: `${env.VITE_HOST_APP}/assets/hostRemoteEntry.js`,

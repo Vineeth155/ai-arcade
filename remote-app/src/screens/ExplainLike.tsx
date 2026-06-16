@@ -64,7 +64,7 @@ const LOADING_MESSAGES = [
   "Preparing the taunts...",
   "Judging your life choices...",
 ];
-type stats = {
+type Stats = {
   emotionalDamage: number;
   clarity: number;
   scoldings: number;
@@ -78,11 +78,11 @@ const ExplainLikePage = () => {
   const [loadingText, setLoadingText] = useState(LOADING_MESSAGES[0]);
   const [explanation, setExplanation] = useState("");
   const [error, setError] = useState("");
-  const [stats, setStats] = useState<stats>(null);
+  const [stats, setStats] = useState<Stats>(null);
 
   // Cycle through funny loading messages
   useEffect(() => {
-    let interval: number;
+    let interval: number | undefined;
     if (loading) {
       let i = 0;
       interval = setInterval(() => {
@@ -92,14 +92,6 @@ const ExplainLikePage = () => {
     }
     return () => clearInterval(interval);
   }, [loading]);
-
-  const generateStats = () => {
-    return {
-      emotionalDamage: Math.floor(Math.random() * 40) + 60, // 60-100%
-      clarity: Math.floor(Math.random() * 30), // 0-30% (it's never clear)
-      scoldings: Math.floor(Math.random() * 15) + 2,
-    };
-  };
 
   const handleGenerate = async () => {
     if (!topic.trim()) {
@@ -118,18 +110,37 @@ const ExplainLikePage = () => {
       const prompt = `You are playing a character. I want you to explain the topic: "${topic}". 
       You MUST explain it entirely in the persona of ${selectedPersona.context}. 
       Keep it to 2-3 short, punchy, hilarious paragraphs. Use classic Indian slang or Hinglish where appropriate.
-      Do not break character. Do not use quotes around the output.`;
+      Do not break character. 
+      
+      You MUST respond with a valid JSON object in this EXACT format:
+      {
+        "explanation": "your hilarious explanation text here",
+        "emotionalDamage": <a number between 60 and 100 representing how insulting it was>,
+        "clarity": <a number between 0 and 30 representing how terribly you actually explained it>,
+        "scoldings": <a number representing how many specific insults/taunts you delivered>
+      }
+      Do NOT include markdown formatting like \`\`\`json. Return ONLY the raw JSON object.`;
 
-      const result = await sendPlaygroundMessage(
+      const rawResponse = await sendPlaygroundMessage(
         "indian-ai-explains",
-        "Explain me please",
         prompt
       );
 
-      setExplanation(result.trim());
-      setStats(generateStats());
+      // Strip out markdown block ticks just in case the AI adds them
+      const cleanedResponse = rawResponse.replace(/```json\n?|```/g, "").trim();
+      const parsedData = JSON.parse(cleanedResponse);
+
+      setExplanation(parsedData.explanation);
+      setStats({
+        emotionalDamage: parsedData.emotionalDamage,
+        clarity: parsedData.clarity,
+        scoldings: parsedData.scoldings,
+      });
     } catch (err) {
-      setError("Server is taking a chai break. Come back later.");
+      console.error(err);
+      setError(
+        "Server is taking a chai break (AI failed to format JSON). Try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -180,14 +191,14 @@ const ExplainLikePage = () => {
 
         {/* Title */}
         <h1
-          className="text-5xl md:text-7xl font-black uppercase tracking-tighter text-center leading-none mb-4"
+          className="text-3xl sm:text-5xl md:text-7xl font-black uppercase tracking-tighter text-center leading-none mb-4"
           style={{
             textShadow:
               "4px 4px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000",
           }}
         >
           Explain Like I'm <br />
-          <span className="text-teal-300 block mt-2 text-6xl md:text-8xl">
+          <span className="text-teal-300 block mt-2 text-4xl sm:text-6xl md:text-8xl">
             A Disappointment
           </span>
         </h1>
@@ -196,7 +207,7 @@ const ExplainLikePage = () => {
           Learn complex topics through severe emotional damage.
         </p>
 
-        {}
+        {/* Configuration Panel */}
         <div
           className="w-full bg-white border-4 border-black p-6 md:p-8 text-black relative mb-8"
           style={{ boxShadow: "8px 8px 0px 0px #000" }}
@@ -254,7 +265,7 @@ const ExplainLikePage = () => {
           </div>
         </div>
 
-        {}
+        {/* Generate Button */}
         <button
           onClick={handleGenerate}
           disabled={loading}
@@ -286,7 +297,7 @@ const ExplainLikePage = () => {
           </div>
         )}
 
-        {}
+        {/* The Response Output */}
         {explanation && stats && !loading && (
           <div className="mt-16 w-full animate-in slide-in-from-bottom-12 duration-500">
             {/* The Lecture Card */}
@@ -302,9 +313,9 @@ const ExplainLikePage = () => {
                   {React.createElement(selectedPersona.icon, { size: 28 })}
                   {selectedPersona.label}'s Masterclass
                 </div>
-                <div className="bg-white border-2 border-black px-2 py-1 text-xs font-bold uppercase rotate-3">
-                  Subject: {topic.substring(0, 15)}
-                  {topic.length > 15 ? "..." : ""}
+                <div className="bg-white border-2 border-black px-2 py-1 text-xs font-bold uppercase rotate-3 hidden md:block">
+                  Subject: {topic.substring(0, 20)}
+                  {topic.length > 20 ? "..." : ""}
                 </div>
               </div>
 
