@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@source "../../remote_app/src/screens/**/*.tsx";
+@source "../../remote_app/src/screens/**/*.ts";
+
+.top-full {
+  top: 100%;
+}
+.justify-end {
+  justify-content: end;
+}
